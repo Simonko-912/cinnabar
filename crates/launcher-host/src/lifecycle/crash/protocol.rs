@@ -185,7 +185,7 @@ impl DumpContext {
 
 /// The `minidumper` name of the socket file at `path`, which the monitor's command line names.
 /// iOS runs no monitor, so it has no socket to name.
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "horizon")))]
 pub fn socket_name(path: &std::path::Path) -> minidumper::SocketName<'_> {
     minidumper::SocketName::Path(path)
 }

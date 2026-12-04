@@ -1,0 +1,73 @@
+# The crates the Switch 2 build patches. Pass it from the repository root next to
+# cargo-bevy-horizon.toml:
+#   cargo build --config packaging/switch2/cargo-bevy-horizon.toml --config packaging/switch2/cargo-patch.toml ...
+# Paths follow cargo's rule for config files: relative to packaging/, the parent of this folder.
+# The two sibling checkouts (bevy-horizon, horizon-nx) sit beside this repository.
+#
+# The wgpu family (wgpu, wgpu-core, wgpu-hal, naga, wgpu-types, wgpu-naga-bridge) is NOT patched
+# here: the root Cargo.toml already pins all of them to one git rev (cinnabar-mc/wgpu), and one
+# checkout keeps every shared type (ShaderStage and friends) a single crate. Mixing that rev with
+# horizon-nx's third_party copies gives two `naga_types` in the graph and wgpu-hal stops matching
+# its own bridge (`expected naga_types::ShaderStage, found ShaderStage`).
+[patch.crates-io]
+# winit 0.30.13 with the Horizon platform layer: libounce window, controllers, the touchscreen
+# fed into winit as cursor + clicks (touch.rs -> pointer_events()). This is what makes touch work.
+winit = { path = "../../horizon-nx/third_party/winit" }
+getrandom03 = { path = "../../horizon-nx/third_party/getrandom-0.3", package = "getrandom" }
+# socket2 without the calls libnx's sockets lack; its Horizon code is inert elsewhere.
+socket2 = { path = "../../horizon-nx/third_party/socket2" }
+# mio with the Switch's poll flag type and the Horizon waker (socketpair/self-datagram;
+# newlib has no pipe). third_party/mio/HORIZON.md.
+mio = { path = "../../horizon-nx/third_party/mio" }
+# gilrs-core with a Nintendo Switch backend (libnx npad + vibration).
+gilrs-core = { path = "../../horizon-nx/third_party/gilrs-core" }
+# tokio 1.53.3 with `horizon` added to ucred's no-process-info list (the file's cfgs name every
+# small-OS family; Horizon was missing, which left get_peer_cred undefined for the net feature).
+tokio = { path = "patches/tokio" }
+# The async-io stack's poller: adds the Horizon cfgs to the notify pipe (same three lines as
+# bevy-horizon's patches/polling, kept on 3.11.0 to match the lock).
+polling = { path = "patches/polling" }
+# Stand-ins with the few calls the game makes, for crates whose Unix code needs what Horizon's
+# newlib lacks (X11/Wayland, getifaddrs, flock): horizon-nx's packaging/switch/stubs/.
+arboard = { path = "../../horizon-nx/packaging/switch/stubs/arboard" }
+if-addrs = { path = "../../horizon-nx/packaging/switch/stubs/if-addrs" }
+fs4 = { path = "../../horizon-nx/packaging/switch/stubs/fs4" }
+mimalloc = { path = "../../horizon-nx/packaging/switch/stubs/mimalloc" }
+libmimalloc-sys = { path = "../../horizon-nx/packaging/switch/stubs/libmimalloc-sys" }
+# fs-set-times reads timestamps through rustix's utimensat + CWD + SYMLINK_NOFOLLOW,
+# which Horizon's newlib and the patched rustix keep off; the stub does the same over
+# std's File::set_modified, the whole surface cap-primitives uses.
+fs-set-times = { path = "../../horizon-nx/packaging/switch/stubs/fs-set-times" }
+# The crash-report stack, gated for Horizon (target_os = "horizon") next to linux/android in
+# their cfg_if trees. Vendored copies under packaging/patches; the git rev and the registry
+# copies only know linux/android/windows/macos and drop the shared `ProcessReader` impl and the
+# errno consts module on Horizon, which breaks crash-monitor's dump path.
+# wasmtime's fiber stacks go through rustix::mm (mmap_anonymous + mprotect for the guard
+# page) on unix; Horizon's newlib carries no mmap at all (libc.a only exports sbrk). The
+# vendored copy adds a target_os = "horizon" branch to cfg_if in lib.rs that selects the
+# crate's own nostd path: a heap Vec stack with the same layout, shared aarch64 asm.
+wasmtime-internal-fiber = { path = "patches/wasmtime-internal-fiber" }
+minidump-writer = { path = "patches/minidump-writer" }
+minidumper = { path = "patches/minidumper" }
+nix = { path = "patches/nix" }
+ctrlc = { path = "patches/ctrlc" }
+quork = { path = "patches/quork" }
+quork-proc = { path = "patches/quork-proc" }
+
+# cap-std and cap-fs-ext chain through cap-primitives into rustix's descriptor-relative
+# calls (Dir over an openat fd, O_PATH/O_DIRECTORY), more than Horizon's rustix keeps;
+# these two stubs carry the client's slice over plain std.
+cap-std = { path = "switch2/stubs/cap-std" }
+cap-fs-ext = { path = "switch2/stubs/cap-fs-ext" }
+
+# `-z notext` keeps text relocations, as the NRO loader expects (bevy-horizon's examples pass it
+# from their build.rs). The portlibs hold the Vulkan driver (NVK, as ouncevk) and its helpers,
+# static, built by devkitA64 for the Switch 2's CPU.
+[target.aarch64-nintendo-horizon]
+rustflags = [
+    "-C", "link-arg=-z", "-C", "link-arg=notext",
+    "-C", "link-arg=-L/root/dkp/portlibs/switch2/lib",
+    "-C", "link-arg=-L/root/dkp/portlibs/switch/lib",
+    "-C", "link-arg=-L/root/dkp/libounce/lib",
+    "-C", "link-arg=-L/root/dkp/devkitA64/aarch64-none-elf/lib",
+]

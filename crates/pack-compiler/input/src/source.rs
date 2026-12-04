@@ -265,13 +265,23 @@ mod unix_flags {
     pub const CLOEXEC: i32 = 0x100_0000;
 }
 
+// Horizon OS ships devkitA64's newlib, whose `fcntl.h` takes the BSD-style bits
+// (`_FDIRECTORY`, `_FNOFOLLOW`, `_FNOINHERIT`).
+#[cfg(all(unix, target_os = "horizon"))]
+mod unix_flags {
+    pub const DIRECTORY: i32 = 0x20_0000;
+    pub const NOFOLLOW: i32 = 0x10_0000;
+    pub const CLOEXEC: i32 = 0x40_0000;
+}
+
 #[cfg(all(
     unix,
     not(any(
         target_os = "linux",
         target_os = "android",
         target_os = "macos",
-        target_os = "ios"
+        target_os = "ios",
+        target_os = "horizon"
     ))
 ))]
 compile_error!("secure entity source opening requires reviewed openat flags for this Unix target");

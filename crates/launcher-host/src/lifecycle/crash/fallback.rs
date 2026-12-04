@@ -131,19 +131,19 @@ mod windows {
 
 /// The folder a fatal signal writes, prepared outside the handler. Only startup and the periods
 /// without a monitor prepare new ones.
-#[cfg(all(unix, not(target_os = "ios")))]
+#[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
 static PREPARED: std::sync::atomic::AtomicPtr<crash_report::prepared::Prepared> =
     std::sync::atomic::AtomicPtr::new(std::ptr::null_mut());
 /// Set once a handler may be reading [`PREPARED`]; snapshots replaced after that stay allocated.
-#[cfg(all(unix, not(target_os = "ios")))]
+#[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
 static READING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The section buffer, allocated once and used only by the first reporting handler.
-#[cfg(all(unix, not(target_os = "ios")))]
+#[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
 static SCRATCH: std::sync::atomic::AtomicPtr<u8> =
     std::sync::atomic::AtomicPtr::new(std::ptr::null_mut());
 
 /// Prepares the folder a fatal signal writes from the current state.
-#[cfg(all(unix, not(target_os = "ios")))]
+#[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
 pub(super) fn prepare(context: &Context) {
     use std::sync::atomic::Ordering;
 
@@ -182,7 +182,7 @@ pub(super) fn prepare(context: &Context) {
 }
 
 /// Writes the prepared folder with async-signal-safe calls only.
-#[cfg(all(unix, not(target_os = "ios")))]
+#[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
 pub(super) fn write_native(crash: &crash_handler::CrashContext) {
     use std::sync::atomic::Ordering;
 
@@ -264,7 +264,7 @@ fn fault(crash: &crash_handler::CrashContext) -> crash_report::prepared::SignalF
 }
 
 /// Unix milliseconds from the async-signal-safe `clock_gettime`.
-#[cfg(all(unix, not(target_os = "ios")))]
+#[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
 fn signal_safe_now_ms() -> u64 {
     // SAFETY: clock_gettime only writes the supplied timespec.
     let mut now: libc::timespec = unsafe { std::mem::zeroed() };

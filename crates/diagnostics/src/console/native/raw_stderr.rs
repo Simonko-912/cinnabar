@@ -162,9 +162,17 @@ fn redirect(writer: &File) -> io::Result<()> {
 }
 
 /// Counts unread bytes while the sole reader is locked, so the subsequent read cannot block.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "horizon")))]
 fn available(reader: &File) -> io::Result<usize> {
     Ok(rustix::io::ioctl_fionread(reader)? as usize)
+}
+
+/// Horizon's newlib answers `FIONREAD` inconsistently on the SD-card pipe, so the
+/// count falls back to "read whatever is there": the descriptor is already
+/// non-blocking, and the caller stops on the first `WouldBlock`.
+#[cfg(all(unix, target_os = "horizon"))]
+fn available(_reader: &File) -> io::Result<usize> {
+    Ok(READ_SIZE)
 }
 
 /// Creates an anonymous Windows pipe whose handles are owned by the returned files.

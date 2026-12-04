@@ -340,14 +340,26 @@ mod embedded;
 /// connection a C library opened without the flag (Tracy's listener would stall every capture).
 #[cfg(unix)]
 fn seal_inherited_sockets() {
-    use rustix::process::{Resource, getrlimit};
-    let limit = getrlimit(Resource::Nofile)
-        .current
-        .unwrap_or(1024)
-        .min(4096);
-    for raw in 3..limit as i32 {
+    let limit = fd_scan_limit();
+    for raw in 3..limit {
         let _ = socket_seal::seal(raw);
     }
+}
+
+/// Highest descriptor slot worth scanning before a spawn.
+#[cfg(all(unix, not(target_os = "horizon")))]
+fn fd_scan_limit() -> i32 {
+    use rustix::process::{Resource, getrlimit};
+    getrlimit(Resource::Nofile)
+        .current
+        .unwrap_or(1024)
+        .min(4096) as i32
+}
+
+/// Horizon's newlib keeps no `getrlimit`; the libnx fd pool stays well under the cap.
+#[cfg(all(unix, target_os = "horizon"))]
+fn fd_scan_limit() -> i32 {
+    1024
 }
 
 #[cfg(unix)]

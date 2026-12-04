@@ -13,19 +13,19 @@
 pub mod attachments;
 pub(crate) mod core_exit;
 mod fallback;
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "horizon")))]
 mod handler;
 pub mod heartbeat;
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "horizon")))]
 pub mod monitor;
 pub mod protocol;
 pub mod state;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "horizon"))]
 mod unavailable;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "horizon"))]
 use unavailable::handler;
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "horizon"))]
 pub use unavailable::monitor;
 
 use std::{
@@ -119,7 +119,7 @@ pub fn install(
         return;
     }
     handler::install(context, hooks);
-    #[cfg(all(unix, not(target_os = "ios")))]
+    #[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
     {
         fallback::prepare(context);
         announce_exit_on_return();
@@ -218,7 +218,7 @@ pub fn report_failure(stage: protocol::Stage, error: &str) -> bool {
 
 /// Any other `exit()` or return from `main` is deliberate too; only signals and aborts bypass
 /// this.
-#[cfg(all(unix, not(target_os = "ios")))]
+#[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
 fn announce_exit_on_return() {
     extern "C" fn announce() {
         announce_exit(protocol::AT_EXIT);
@@ -310,7 +310,7 @@ fn state_changed() {
             monitor::send(protocol::STATE, &state);
         }
     } else {
-        #[cfg(all(unix, not(target_os = "ios")))]
+        #[cfg(all(unix, not(any(target_os = "ios", target_os = "horizon"))))]
         fallback::prepare(context);
     }
 }

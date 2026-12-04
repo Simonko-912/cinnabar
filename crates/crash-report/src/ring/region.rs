@@ -51,6 +51,42 @@ impl Drop for MappedRegion {
     }
 }
 
+#[cfg(target_os = "horizon")]
+mod platform {
+    use std::{fs::File, io, ptr::NonNull};
+
+    // Horizon's libnx has no `mmap`: the region is a page-aligned heap block filled from the
+    // file, the same shape bevy-horizon's memmap2 backend uses. The crash ring only lives as
+    // long as the process here, so a heap block plays the same role.
+    pub(super) fn reserve(file: &File, bytes: u64) -> io::Result<()> {
+        file.set_len(bytes)
+    }
+
+    pub(super) fn map(file: &File, bytes: usize) -> io::Result<NonNull<u8>> {
+        use std::alloc::{Layout, alloc_zeroed};
+        use std::io::Read;
+        // SAFETY-style check first: a zero size never reaches `alloc_zeroed`.
+        let layout = Layout::from_size_align(bytes.max(1), 0x1000)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "bad layout"))?;
+        // SAFETY: the layout has a non-zero size.
+        let ptr = unsafe { alloc_zeroed(layout) };
+        let mut base = NonNull::new(ptr).ok_or_else(|| io::Error::from(io::ErrorKind::OutOfMemory))?;
+        // The file was just truncated and zero-filled; read it back so the words match the file.
+        let buf = unsafe { std::slice::from_raw_parts_mut(base.as_mut(), bytes) };
+        let mut file = file.try_clone()?;
+        file.read_exact(buf)?;
+        Ok(base)
+    }
+
+    pub(super) fn unmap(base: NonNull<u8>, bytes: usize) {
+        use std::alloc::{Layout, dealloc};
+        let layout = Layout::from_size_align(bytes.max(1), 0x1000)
+            .expect("the same layout `map` made");
+        // SAFETY: `base` and `bytes` describe the block `map` allocated with this layout.
+        unsafe { dealloc(base.as_ptr(), layout) };
+    }
+}
+
 #[cfg(windows)]
 mod platform {
     use std::{fs::File, io, os::windows::io::AsRawHandle, ptr::NonNull};
@@ -102,7 +138,7 @@ mod platform {
     }
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "horizon")))]
 mod platform {
     use std::{fs::File, io, os::fd::AsRawFd, ptr::NonNull};
 

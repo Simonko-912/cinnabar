@@ -1,0 +1,9 @@
+[package]
+# Same name and version as the crate it stands in for: packaging/switch2/cargo-patch.toml
+# patches it in for the Switch 2 build only.
+name = "cap-fs-ext"
+version = "3.4.6"
+edition = "2021"
+license = "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+description = "Switch 2 build only: the follow-symlinks switch the client sets on OpenOptions."
+publish = false

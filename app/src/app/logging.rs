@@ -11,7 +11,7 @@ pub(crate) enum Process {
     Client,
     Setup,
     /// The crash monitor, which iOS cannot start.
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "horizon")))]
     Monitor,
 }
 
@@ -37,7 +37,7 @@ pub(crate) fn install(process: Process) {
     let layers = match process {
         Process::Client => profiler_layers(),
         Process::Setup => Vec::new(),
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", target_os = "horizon")))]
         Process::Monitor => Vec::new(),
     };
     let installed = diagnostics::logging::install(diagnostics::logging::Options {

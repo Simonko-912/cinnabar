@@ -1,0 +1,11 @@
+[package]
+# Same name and version as the crate it stands in for: packaging/switch2/cargo-patch.toml
+# patches it in for the Switch 2 build only.
+name = "cap-std"
+version = "3.4.6"
+edition = "2021"
+license = "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+description = "Switch 2 build only: the slice of cap-std the client uses, over plain std."
+publish = false
+
+[dependencies]

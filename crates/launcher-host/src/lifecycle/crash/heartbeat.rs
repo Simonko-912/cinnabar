@@ -151,7 +151,7 @@ static WATCHED: OnceLock<Heartbeat> = OnceLock::new();
 /// by the calling thread, and makes [`tick`] and [`Loading`] write it. Returns its path for the
 /// monitor; the mapping lives as long as the process. Fails when a heartbeat already exists.
 /// iOS starts no monitor, so it never watches and [`tick`] and [`Loading`] write nothing.
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "horizon")))]
 pub(super) fn watch(crash_dir: &Path, pid: u32, nonce: u64) -> io::Result<std::path::PathBuf> {
     std::fs::create_dir_all(crash_dir)?;
     let path = crash_dir.join(format!(".heartbeat-{pid}-{nonce:016x}"));
@@ -222,6 +222,12 @@ fn current_thread_id() -> u64 {
     {
         // SAFETY: No preconditions.
         u64::try_from(unsafe { libc::syscall(libc::SYS_gettid) }).unwrap_or(0)
+    }
+    #[cfg(target_os = "horizon")]
+    {
+        // Horizon's newlib has no gettid; the pthread self handle is unique per thread.
+        // SAFETY: No preconditions.
+        unsafe { libc::pthread_self() as u64 }
     }
     #[cfg(target_vendor = "apple")]
     {

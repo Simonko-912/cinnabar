@@ -1,0 +1,20 @@
+# Crates patched by bevy-horizon (a checkout beside this repository) for Horizon OS, the Switch 2's
+# system: libc with newlib's types, getrandom, memmap2, rustix, ring, cpal and raw-window-handle.
+# Passed to cargo with `--config`, first of the three config files. Paths are relative to
+# packaging/, cargo's rule for config files; on this host that is
+# /root/.openclaw/workspace/cinnabar/packaging/../.. -> /root/.openclaw/workspace, where the two
+# checkouts sit side by side.
+# A patch replaces only crates.io versions it is semver-compatible with, so Cargo.lock has to lock
+# the patch's version; build.sh checks that every patch below is used.
+[patch.crates-io]
+# The async-io stack's poller: this patch adds the Horizon cfgs to the notify pipe
+# (same three lines as bevy-horizon's patches/polling, kept on 3.11.0 to match the lock).
+polling = { path = "patches/polling" }
+libc = { path = "../../bevy-horizon/patches/libc" }
+getrandom = { path = "../../bevy-horizon/patches/getrandom" }
+getrandom02 = { path = "../../bevy-horizon/patches/getrandom-0.2", package = "getrandom" }
+memmap2 = { path = "../../bevy-horizon/patches/memmap2" }
+rustix = { path = "../../bevy-horizon/patches/rustix" }
+ring = { path = "../../bevy-horizon/patches/ring" }
+cpal = { path = "../../bevy-horizon/patches/bevy-0.18/cpal" }
+raw-window-handle = { path = "../../bevy-horizon/patches/raw-window-handle" }

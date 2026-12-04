@@ -49,7 +49,7 @@ url = "2"
 zip = { version = "7", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # iOS has no second process for a crash monitor, and these crates have no iOS fault handler.
-[target.'cfg(not(target_os = "ios"))'.dependencies]
+[target.'cfg(not(any(target_os = "ios", target_os = "horizon")))'.dependencies]
 crash-handler = "0.8.1"
 minidumper = "0.11"
 
