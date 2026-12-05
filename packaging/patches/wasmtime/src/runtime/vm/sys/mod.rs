@@ -56,6 +56,12 @@ cfg_if::cfg_if! {
     } else if #[cfg(not(feature = "std"))] {
         mod custom;
         pub use custom::*;
+    } else if #[cfg(target_os = "horizon")] {
+        // Horizon's newlib has no mmap/mprotect/sigaction; the `custom` path takes its
+        // memory and trap primitives from the embedder (defined below), and the fiber
+        // crate's matching horizon arm keeps heaps-backed stacks.
+        mod custom;
+        pub use custom::*;
     } else if #[cfg(windows)] {
         mod windows;
         pub use windows::*;

@@ -51,6 +51,10 @@ serde_json = "1"
 sha2.workspace = true
 world = { path = "../world" }
 wgpu = { workspace = true, features = ["naga-ir"] }
+# Direct edge so the `vulkan` cfg lands on wgpu-hal itself: the feature normally flows through
+# wgpu-core-deps-windows-linux-android, whose target cfg skips Horizon, which configured out
+# `wgpu::hal::api::Vulkan` for `device_key` below. One rev for the whole family, one naga.
+wgpu-hal = { workspace = true, features = ["vulkan"] }
 shaderpack = { path = "../shaderpack" }
 naga.workspace = true
 png = "0.18"

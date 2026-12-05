@@ -10,9 +10,10 @@ use crate::ui_runtime::outbound::flush_chat_network;
 use acceptance::model_witness::poll_model_witness_request;
 use anyhow::{Context, Result, bail};
 use assets::carriers::startup::select_asset_path_from_environment;
+#[cfg(any(all(unix, not(target_os = "horizon")), windows))]
+use bevy::app::TerminalCtrlCHandlerPlugin;
 use bevy::{
     anti_alias::AntiAliasPlugin,
-    app::TerminalCtrlCHandlerPlugin,
     prelude::{
         App, ClearColor, Color, DefaultPlugins, First, IntoScheduleConfigs, Last, PluginGroup,
         Update, default,
@@ -564,8 +565,9 @@ pub fn run(args: args::ClientArgs) -> Result<()> {
         .disable::<bevy::post_process::PostProcessPlugin>()
         // The launcher owns the production process lifecycle. Keeping the
         // OS default SIGINT action also preserves a real developer escape
-        // hatch if graceful Bevy teardown is wedged.
-        .disable::<TerminalCtrlCHandlerPlugin>();
+        // hatch if graceful Bevy teardown is wedged. Horizon has no ctrl-c
+        // handler plugin to disable; bevy_app already leaves it out there.
+        ;
     render_scene::startup_timing::measure("renderer_and_plugins", || {
         logging::add_default_plugins(&mut app, plugins)
     });

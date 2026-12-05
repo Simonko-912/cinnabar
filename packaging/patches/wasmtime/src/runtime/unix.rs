@@ -23,20 +23,14 @@ pub trait StoreExt {
     #[cfg(has_native_signals)]
     unsafe fn set_signal_handler<H>(&mut self, handler: H)
     where
-        H: 'static
-            + Fn(libc::c_int, *const libc::siginfo_t, *const libc::c_void) -> bool
-            + Send
-            + Sync;
+        H: 'static + Fn() + Send + Sync;
 }
 
 impl<T> StoreExt for Store<T> {
     #[cfg(has_native_signals)]
     unsafe fn set_signal_handler<H>(&mut self, handler: H)
     where
-        H: 'static
-            + Fn(libc::c_int, *const libc::siginfo_t, *const libc::c_void) -> bool
-            + Send
-            + Sync,
+        H: 'static + Fn() + Send + Sync,
     {
         self.as_context_mut()
             .0

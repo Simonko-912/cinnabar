@@ -15,6 +15,17 @@ pub enum FollowSymlinks {
     No,
 }
 
+/// Timestamp pair for `set_times`, mirroring the real crate's enum: two concrete
+/// times, or "both now".
+#[derive(Debug, Clone, Copy)]
+pub enum SystemTimeSpec {
+    /// Stamp with these two timestamps (access, modification).
+    AbsoluteTimes(std::time::SystemTime, std::time::SystemTime),
+
+    /// Stamp both with the current time.
+    Now,
+}
+
 /// The `follow` method the client calls before handing options to `Dir::open_with`.
 pub trait OpenOptionsFollowExt {
     /// Set whether the open follows the last symlink.

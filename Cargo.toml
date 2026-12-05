@@ -142,7 +142,12 @@ bevy = { version = "=0.20.0", default-features = false, features = [
 ] }
 # The noop backend only runs when an instance explicitly enables it (render tests).
 # `std` keeps error scopes per thread; without it, concurrent pipeline compiles share one stack.
-wgpu = { version = "30.0.1", default-features = false, features = ["noop", "std", "wgsl"] }
+wgpu = { version = "30.0.1", default-features = false, features = ["noop", "std", "wgsl", "vulkan"] }
+# wgpu-hal's own `vulkan` cfg alias reaches the crate through the
+# wgpu-core-deps-windows-linux-android feature forwarder, whose target cfg does not list Horizon.
+# The direct edge below enables the feature without the forwarder; the git patch below keeps the
+# crate on the same rev as the rest of the family, so every shared type stays one crate.
+wgpu-hal = { version = "30.0.1", default-features = false, features = ["vulkan"] }
 # Every crate that names naga uses this one feature set, so `-p cinnabar` and `--workspace`
 # builds agree on naga and nothing above it (wgpu, bevy_render) builds twice. `glsl-in` is the
 # Java shader-pack frontend; it adds only naga's GLSL parser and pp-rs.

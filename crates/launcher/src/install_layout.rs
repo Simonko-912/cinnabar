@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 mod android;
+mod horizon;
 mod ios;
 pub use android::configure_android;
 pub use ios::configure_ios;
@@ -171,6 +172,13 @@ impl InstallLayout {
         }
         if cfg!(target_os = "ios") {
             return ios::discover();
+        }
+        if cfg!(target_os = "horizon") {
+            // The homebrew loader passes the NRO's SD-card path as argv[0], which std's
+            // Horizon patch reports through `current_exe`.
+            let executable =
+                std::env::current_exe().map_err(|_| LayoutError::MissingExecutable)?;
+            return Ok(Self::horizon(&executable));
         }
         let platform = current_platform();
         let home = std::env::var_os(home_variable(platform)).map(PathBuf::from);

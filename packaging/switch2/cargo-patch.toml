@@ -38,6 +38,18 @@ libmimalloc-sys = { path = "../../horizon-nx/packaging/switch/stubs/libmimalloc-
 # which Horizon's newlib and the patched rustix keep off; the stub does the same over
 # std's File::set_modified, the whole surface cap-primitives uses.
 fs-set-times = { path = "../../horizon-nx/packaging/switch/stubs/fs-set-times" }
+# wgpu-hal's `vulkan` cfg alias reaches wgpu-hal through wgpu-core's optional
+# wgpu-core-deps-windows-linux-android helper, whose target cfg lists only windows/linux/
+# android/freebsd. Horizon falls out, which configured out `wgpu::hal::api::Vulkan` in the
+# render crate. horizon-nx's vendored copy adds target_os = "horizon" to that cfg list; the
+# crate is an empty feature-forwarder, so this does not duplicate any wgpu/naga types.
+wgpu-core-deps-windows-linux-android = { path = "../../horizon-nx/third_party/wgpu-core-deps-windows-linux-android" }
+# rustix has two series in the graph: bevy/wgpu want 1.x (bevy-horizon's patches/rustix), the
+# wasmtime/cap-std chain wants 0.38. Both copies carry the same horizon arms: BSD-shaped
+# sockaddr (sa_len u8 + family u8 + sa_data[14], sin_len, sun_len + sun_path[104], as libnx's
+# sys/socket.h lays them), and horizon next to espidf/vita where newlib lacks a call.
+rustix = { path = "../../bevy-horizon/patches/rustix" }
+rustix038 = { path = "patches/rustix-0.38", package = "rustix" }
 # The crash-report stack, gated for Horizon (target_os = "horizon") next to linux/android in
 # their cfg_if trees. Vendored copies under packaging/patches; the git rev and the registry
 # copies only know linux/android/windows/macos and drop the shared `ProcessReader` impl and the
@@ -46,6 +58,13 @@ fs-set-times = { path = "../../horizon-nx/packaging/switch/stubs/fs-set-times" }
 # page) on unix; Horizon's newlib carries no mmap at all (libc.a only exports sbrk). The
 # vendored copy adds a target_os = "horizon" branch to cfg_if in lib.rs that selects the
 # crate's own nostd path: a heap Vec stack with the same layout, shared aarch64 asm.
+# wasmtime 36.0.16 with the horizon arm in its sys cfg_if chain (custom path: heap-backed
+# mappings + libnx signals). Same shape horizon-nx uses on its own wasmtime line: the
+# newlib here has mmap/mprotect/sigaction-free equivalents through libounce only on the
+# custom path; the unix path wants POSIX pieces the archives lack. The fiber crate below
+# pairs with it (heap stacks too).
+wasmtime-wasi = { path = "patches/wasmtime-wasi" }
+wasmtime = { path = "patches/wasmtime" }
 wasmtime-internal-fiber = { path = "patches/wasmtime-internal-fiber" }
 minidump-writer = { path = "patches/minidump-writer" }
 minidumper = { path = "patches/minidumper" }
@@ -54,20 +73,26 @@ ctrlc = { path = "patches/ctrlc" }
 quork = { path = "patches/quork" }
 quork-proc = { path = "patches/quork-proc" }
 
-# cap-std and cap-fs-ext chain through cap-primitives into rustix's descriptor-relative
-# calls (Dir over an openat fd, O_PATH/O_DIRECTORY), more than Horizon's rustix keeps;
-# these two stubs carry the client's slice over plain std.
+# cap-std and the three ext crates chain through cap-primitives into rustix's descriptor-relative
+# calls (Dir over an openat fd, O_PATH/O_DIRECTORY, ttyname), more than Horizon's rustix keeps;
+# these stubs carry the whole touched surface over plain std.
 cap-std = { path = "switch2/stubs/cap-std" }
 cap-fs-ext = { path = "switch2/stubs/cap-fs-ext" }
+cap-net-ext = { path = "switch2/stubs/cap-net-ext" }
+cap-time-ext = { path = "switch2/stubs/cap-time-ext" }
 
 # `-z notext` keeps text relocations, as the NRO loader expects (bevy-horizon's examples pass it
 # from their build.rs). The portlibs hold the Vulkan driver (NVK, as ouncevk) and its helpers,
 # static, built by devkitA64 for the Switch 2's CPU.
 [target.aarch64-nintendo-horizon]
+# rustc feeds lld `-lgcc` itself; devkitA64 keeps libgcc.a under the gcc dir (pic for PIE),
+# outside the four library dirs above, so the gcc search path goes here too.
 rustflags = [
     "-C", "link-arg=-z", "-C", "link-arg=notext",
     "-C", "link-arg=-L/root/dkp/portlibs/switch2/lib",
     "-C", "link-arg=-L/root/dkp/portlibs/switch/lib",
     "-C", "link-arg=-L/root/dkp/libounce/lib",
     "-C", "link-arg=-L/root/dkp/devkitA64/aarch64-none-elf/lib",
+    "-C", "link-arg=-L/root/dkp/devkitA64/lib/gcc/aarch64-none-elf/15.2.0/pic",
+    "-C", "link-arg=-L/root/dkp/devkitA64/lib/gcc/aarch64-none-elf/15.2.0",
 ]

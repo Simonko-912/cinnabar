@@ -91,5 +91,11 @@ fn build_c_helpers() {
 
     println!("cargo:rerun-if-changed=src/runtime/vm/helpers.c");
     build.file("src/runtime/vm/helpers.c");
+    if os == "horizon" {
+        // Horizon's newlib is missing the embedder API and the few POSIX calls
+        // the custom path leans on; one small C file closes them all.
+        println!("cargo:rerun-if-changed=horizon-shims.c");
+        build.file("horizon-shims.c");
+    }
     build.compile("wasmtime-helpers");
 }
