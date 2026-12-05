@@ -92,6 +92,7 @@ rustflags = [
     "-C", "link-arg=-L/root/dkp/portlibs/switch2/lib",
     "-C", "link-arg=-L/root/dkp/portlibs/switch/lib",
     "-C", "link-arg=-L/root/dkp/libounce/lib",
+    "-C", "link-arg=-L/root/dkp/libnx/lib",
     "-C", "link-arg=-L/root/dkp/devkitA64/aarch64-none-elf/lib",
     "-C", "link-arg=-L/root/dkp/devkitA64/lib/gcc/aarch64-none-elf/15.2.0/pic",
     "-C", "link-arg=-L/root/dkp/devkitA64/lib/gcc/aarch64-none-elf/15.2.0",
