@@ -19,7 +19,7 @@ static ALLOCATOR: test_alloc::TrackingAllocator<std::alloc::System> =
 /// Appends one line to the card-side boot log right away, so a start that dies early
 /// still shows how far the process got before the OS killed it. Horizon writes beside
 /// the NRO; other targets keep their normal logging and this stays quiet.
-fn boot_note(msg: &str) {
+pub(crate) fn boot_note(msg: &str) {
     #[cfg(target_os = "horizon")]
     {
         use std::io::Write;
