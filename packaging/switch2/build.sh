@@ -45,7 +45,7 @@ fi
 cargo "+$NIGHTLY" update $CONFIG -p libc --precise 0.2.190 >/dev/null
 
 echo "==> compiling cinnabar for aarch64-nintendo-horizon"
-cargo "+$NIGHTLY" build --release -j "$JOBS" $CONFIG \
+CARGO_PROFILE_RELEASE_DEBUG=false CARGO_PROFILE_RELEASE_STRIP=true cargo "+$NIGHTLY" build --release -j "$JOBS" $CONFIG \
     -Z build-std=core,alloc,std,panic_abort -Z json-target-spec \
     --target "$ROOT/packaging/switch2/aarch64-nintendo-horizon.json" \
     -p cinnabar --bin cinnabar --no-default-features

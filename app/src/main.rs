@@ -23,13 +23,18 @@ fn boot_note(msg: &str) {
     #[cfg(target_os = "horizon")]
     {
         use std::io::Write;
-        if let Ok(mut file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open("sdmc:/switch/cinnabar/log.txt")
-        {
-            let _ = writeln!(file, "{msg}");
-            let _ = file.flush();
+        // Two candidates: the NRO's folder, and the card root in case the loader's sdmc
+        // mount differs from what the paths assume. Whichever accepts the write shows
+        // the boot trail; both are cheap.
+        for path in ["sdmc:/switch/cinnabar/log.txt", "sdmc:/cinnabar-boot.log"] {
+            if let Ok(mut file) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+            {
+                let _ = writeln!(file, "{msg}");
+                let _ = file.flush();
+            }
         }
     }
     #[cfg(not(target_os = "horizon"))]
