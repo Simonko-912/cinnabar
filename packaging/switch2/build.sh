@@ -45,7 +45,10 @@ fi
 cargo "+$NIGHTLY" update $CONFIG -p libc --precise 0.2.190 >/dev/null
 
 echo "==> compiling cinnabar for aarch64-nintendo-horizon"
-CARGO_PROFILE_RELEASE_DEBUG=false CARGO_PROFILE_RELEASE_STRIP=true cargo "+$NIGHTLY" build --release -j "$JOBS" $CONFIG \
+# The console accepts a smaller load: opt-level=z lands the image near the 87 MB the
+# OS gives an app (a 122 MB image was killed at load, before main ran). Debug tables
+# go to the host copy, never into the NRO.
+CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_DEBUG=false CARGO_PROFILE_RELEASE_STRIP=true cargo "+$NIGHTLY" build --release -j "$JOBS" $CONFIG \
     -Z build-std=core,alloc,std,panic_abort -Z json-target-spec \
     --target "$ROOT/packaging/switch2/aarch64-nintendo-horizon.json" \
     -p cinnabar --bin cinnabar --no-default-features
