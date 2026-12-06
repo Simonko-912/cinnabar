@@ -89,6 +89,9 @@ cap-time-ext = { path = "switch2/stubs/cap-time-ext" }
 # outside the four library dirs above, so the gcc search path goes here too.
 rustflags = [
     "-C", "link-arg=-z", "-C", "link-arg=notext",
+    "-C", "link-arg=--pack-dyn-relocs=relr",
+    "-C", "link-arg=--hash-style=sysv",
+    "-C", "link-arg=-z", "-C", "link-arg=now",
     "-C", "link-arg=-L/root/dkp/portlibs/switch2/lib",
     "-C", "link-arg=-L/root/dkp/portlibs/switch/lib",
     "-C", "link-arg=-L/root/dkp/libounce/lib",
