@@ -2768,7 +2768,7 @@ and real-domain/cross-platform interactive acceptance remain incomplete; see
 [marketplace installation](docs/marketplace.md). No vanilla parity gate is closed
 by this optional client feature.
 
-See [Android](docs/android.md), [iOS](docs/ios.md), [mods](docs/modding-spike.md),
+See [Android](docs/android.md), [iOS](docs/ios.md), [mods](docs/modding/src/appendix/paired-mods.md),
 See [Android](docs/android.md), [mods](docs/modding/src/appendix/paired-mods.md),
 [server experiences](docs/server-experiences.md) and
 [experience runtime](docs/experience-runtime.md) for existing implementation contracts.
