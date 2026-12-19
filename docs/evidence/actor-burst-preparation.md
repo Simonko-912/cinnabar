@@ -43,7 +43,7 @@ Additional passing contracts:
   worker-owned vertex allocation.
 - [Prepared geometry tests](../../crates/render-model/src/actor/rig/preparation_tests.rs)
   reduce repeated hand/body validation from 72 inspected vertices to zero.
-  [Catalog tests](../../crates/render/src/actor/rig/catalog/tests.rs) reduce crowd
+  [Catalog tests](../../crates/render-model/src/actor/frame/catalog/tests.rs) reduce crowd
   admission hashing from 786,432 vertex bytes to zero. Public mutation still forces
   validation, and canonical sharing releases duplicate source allocations.
 - Existing Java body/cape/persona, native hand readiness, pack publication and steady
